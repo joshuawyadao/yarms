@@ -45,7 +45,9 @@ Folders normally appear as a horizontal row. With accessibility text sizes, more
 
 Open a workout to see its title, creator, folder, and portrait video. Once TikTok's player is ready, use **Back 10 seconds**, **Play/Pause**, **Forward 10 seconds**, and **Replay from start**. Replay seeks to the beginning; use Play if the video is paused. TikTok’s own controls remain available. To switch the back and forward buttons to 5, 15, or 30 seconds, tap the gear on the library screen and choose **Skip interval**.
 
-**Open in TikTok** is always available on the workout screen. It opens the saved or resolved link through iOS, which may use TikTok or the browser. Private, removed, or restricted posts may still be unavailable there.
+On iPad, tap **Full screen** beside Replay to expand the video to the Yarms window. In a narrow window, look for two outward arrows. Rotate the iPad to suit the video. Use TikTok’s controls while expanded, then tap the inward arrows at the top right or press Escape to return to your workout. Portrait videos may have black bars on the sides in landscape.
+
+**Open in TikTok** is available in the regular workout view. If TikTok asks you to watch in its app, expanding the player still shows that prompt. Exit full screen and tap **Open in TikTok** to open the saved or resolved link in TikTok or the browser. Private, removed, or restricted posts may still be unavailable there.
 
 Scroll to **Notes (optional)**, enter your notes, dismiss the keyboard with **Done** if needed, then tap **Save notes**. Done only dismisses the keyboard; notes require Save. To clear a note, delete its text and save again. Notes stay with the local workout and are included in backups. **Saved on this device** confirms a successful save; editing again clears that confirmation until you save the new text.
 

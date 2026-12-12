@@ -27,9 +27,10 @@ The catalog JSON is the authority for color values; the [design language](Design
 | Folder selection | Horizontal chips with counts, checkmarks, and selected VoiceOver state for smaller collections. At accessibility text sizes, with more than six named folders, or when a name exceeds 24 characters, a labeled picker opens a native sheet with wrapping names, counts, and explicit selection |
 | Workout cards | Thumbnail or SF Symbol placeholder, title, available creator, and folder; a source-link subtitle distinguishes untitled links |
 | Workout screen | Heading above a portrait player, optional notes below, and controls plus full-width Open in TikTok in a bottom safe-area inset |
-| Player sizing | 16:9 height-to-width portrait region; content capped at 600 points with 16-point horizontal padding |
-| Playback controls | Four 44 × 44 point buttons; readiness/error state controls availability; VoiceOver labels name each action |
+| Player sizing | Inline portrait player with content capped at 600 points and 16-point horizontal padding. iPad also limits inline height to fit above the tray. |
+| Playback controls | Four 44 × 44 point playback buttons with VoiceOver labels. On iPad the independent Full screen action stays available while loading and uses an icon when space is tight. |
 | Notes | Explicit Save action, keyboard Done button, and persisted text after reopening/relaunching |
+| iPad full screen | Hide workout navigation and tray, use a black background and keep a high-contrast 44-point Exit full screen button at the upper right. |
 | Workout completion | Finish workout below the player opens a native, dismissible “Good Job BUNS!” sheet with a smiling pink heart; scrollable at large text, no completion history |
 | Destructive actions | Confirm workout/folder deletion; explain what data remains |
 

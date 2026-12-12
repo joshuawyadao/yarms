@@ -73,15 +73,22 @@ Select an installed iPad mini simulator and run `testIPadLibraryAndPlayerFitBoth
 xcodebuild -project Yarms.xcodeproj -scheme Yarms \
   -destination 'platform=iOS Simulator,id=IPAD_MINI_SIMULATOR_ID' \
   -parallel-testing-enabled NO -collect-test-diagnostics never \
+  -only-testing:YarmsUITests/YarmsUITests/testIPadFullscreenPlayback \
   -only-testing:YarmsUITests/YarmsUITests/testIPadLibraryAndPlayerFitBothOrientations \
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
 ```
 
-For the live probe, export `TEST_RUNNER_YARMS_RUN_LIVE_FULLSCREEN=1` and select `testLiveTikTokFullscreenProbeOnIPad` in the command. It uses TikTok’s documented public sample and captures the player before playback, during playback, and after pausing. Inspect screenshots and the WebKit accessibility attachments for the bottom-right fullscreen control. A successful XCTest run indicates that the probe captured its stages. Verify the actual fullscreen transition from the evidence. If the sample cannot start, the probe reports playback availability as inconclusive.
+The isolated `testIPadFullscreenPlayback` checks that the Full screen control opens a player covering at least 90% of each window dimension. It checks the web document’s play and pause indicators, rotation, exit, and the playback position after returning. The fixture reports commands locally and contains no video.
+
+For the live probe, export `TEST_RUNNER_YARMS_RUN_LIVE_FULLSCREEN=1` and replace both test selectors with `-only-testing:YarmsUITests/YarmsUITests/testLiveTikTokFullscreenProbeOnIPad`. This uses [TikTok’s public example](https://developers.tiktok.com/docs/en/embed-player). It checks Yarms expansion and exit before starting, while playing and after pausing, with screenshots and WebKit accessibility attachments. Inspect those attachments separately for TikTok’s own fullscreen button. If TikTok offers only a link to its app or playback cannot start, the live test skips and playback remains unverified.
 
 On November 23, 2026, the deterministic layout test passed on the iPad mini (A17 Pro) simulator running iPadOS 27.0. Paste, history navigation, the saved workout, the video viewport, and the playback tray were reachable across portrait and landscape. The live sample played and paused in landscape on the iPad mini (A17 Pro) simulator running iPadOS 27.0. The embed exposed Play and Pause, but omitted a tappable fullscreen control before playback, while playing, and after pausing. This result describes the tested sample, orientation, and simulator.
 
-On a physical iPad mini, repeat the check in portrait and landscape before starting the video, while it plays, and after pausing. Confirm whether fullscreen opens and whether dismissing it returns to the same workout. The simulator and the physical device can expose different TikTok controls.
+On December 12, 2026, the native fullscreen and layout checks passed on iPad mini (A17 Pro) simulators running iPadOS 26.5 and 27.0. A separate temporary Debug fixture used a muted local H.264 test pattern in the same player view. The media clock advanced through portrait expansion, landscape rotation and exit on both runtimes, then stayed paused across another expansion and exit. This extra fixture is outside the repository.
+
+The live sample displayed “Watch this video on TikTok” on both runtimes. Yarms expanded and restored that page, but the playback checks skipped. A second public post on 27.0 gave the same prompt.
+
+On a physical iPad mini, record the TestFlight version and build number. Open an embeddable workout and check **Full screen** beside Replay before playback, during playback and while paused. Verify rotation, sound, TikTok’s controls, and **Exit full screen** in the upper right. Check that the same workout, playback position and unsaved notes remain. If TikTok offers only a link to its app, return to the workout and check **Open in TikTok** separately.
 
 ## What the tests cover
 
