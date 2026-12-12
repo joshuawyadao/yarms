@@ -684,7 +684,7 @@ final class YarmsUITests: XCTestCase {
         let row = app.descendants(matching: .any).matching(identifier: "workout-\(videoID)").firstMatch
         scrollUntilHittable(row, in: app)
         XCTAssertTrue(row.isHittable, "The iPad library should show the exact saved fixture link")
-        attachScreenshot("iPad portrait library", of: app)
+        attachScreenshot("iPad portrait library")
         guard tapVisibleLibraryRow(row, in: app) else { return }
         assertIPadPlayerFits(app, landscape: false)
 
@@ -699,7 +699,61 @@ final class YarmsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["workoutHistoryButton"].isHittable, "History should be reachable in landscape")
         scrollUntilHittable(row, in: app)
         XCTAssertTrue(row.isHittable, "The landscape library should display the same workout")
-        attachScreenshot("iPad landscape library", of: app)
+        attachScreenshot("iPad landscape library")
+    }
+
+    @MainActor
+    func testIPadFullscreenPlayback() throws {
+        try requireIPadAndRestoreOrientation()
+        XCUIDevice.shared.orientation = .portrait
+        let app = isolatedApp()
+        app.launchArguments += ["-yarms.playbackSkipInterval", "10"]
+        let videoID = pasteUniqueWorkout(into: app)
+        let row = app.descendants(matching: .any).matching(identifier: "workout-\(videoID)").firstMatch
+        guard tapVisibleLibraryRow(row, in: app) else { return }
+
+        let forward = app.buttons["skipForwardButton"]
+        XCTAssertTrue(forward.waitForExistence(timeout: 5))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: forward)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        forward.tap()
+        XCTAssertTrue(app.staticTexts["0:10 / 2:00"].waitForExistence(timeout: 5))
+        let nativePlay = nativePlaybackToggle("Play", in: app)
+        XCTAssertNotNil(nativePlay, "The fixture should be paused before expanding")
+        nativePlay?.tap()
+        XCTAssertNotNil(nativePlaybackToggle("Pause", in: app), "Playback should start before expanding")
+
+        // The WebKit document itself must survive, even if the controller still reports playing.
+        let playing = playerViewport(in: app).staticTexts["Preview playing"].firstMatch
+        XCTAssertTrue(playing.waitForExistence(timeout: 5))
+        let enter = app.buttons["enterFullscreenButton"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 5), "iPad playback needs an always available fullscreen action")
+        XCTAssertTrue(enter.isHittable, "The fullscreen action should be reachable beside the video")
+        enter.tap()
+        assertExpandedPlayerFits(app, landscape: false)
+        XCTAssertTrue(playing.exists, "Expanding should preserve the playing web document")
+        XCTAssertFalse(app.buttons["openInTikTokButton"].exists, "Fullscreen should hide the workout tray")
+        XCTAssertFalse(app.staticTexts["workoutHeading"].exists, "Fullscreen should hide the workout heading")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        assertExpandedPlayerFits(app, landscape: true)
+        let exit = app.buttons["exitFullscreenButton"]
+        XCTAssertTrue(exit.isHittable, "The expanded player needs a visible exit action after rotation")
+        exit.tap()
+        assertIPadPlayerFits(app, landscape: true)
+        XCTAssertTrue(app.staticTexts["0:10 / 2:00"].waitForExistence(timeout: 5),
+                      "Expanding and rotating should preserve the playback position")
+        XCTAssertTrue(playing.exists, "Rotation and exit should keep the same web document")
+        let pause = try XCTUnwrap(nativePlaybackToggle("Pause", in: app))
+        pause.tap()
+        let paused = playerViewport(in: app).staticTexts["Preview paused"].firstMatch
+        XCTAssertTrue(paused.waitForExistence(timeout: 5))
+        enter.tap()
+        assertExpandedPlayerFits(app, landscape: true)
+        XCTAssertTrue(paused.exists, "Entering fullscreen in landscape should preserve pause")
+        exit.tap()
+        XCTAssertTrue(enter.waitForExistence(timeout: 5))
+        XCTAssertTrue(paused.exists, "Exiting fullscreen should preserve pause")
     }
 
     @MainActor
@@ -725,6 +779,10 @@ final class YarmsUITests: XCTestCase {
         let webPlay = viewport.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Play")).firstMatch
         _ = webPlay.waitForExistence(timeout: 8)
         captureFullscreenStage("Before playback", viewport: viewport, app: app)
+        exerciseNativeFullscreen(stage: "before playback", viewport: viewport, app: app)
+        if viewport.staticTexts["Watch this video on TikTok"].firstMatch.exists && !webPlay.exists {
+            throw XCTSkip("TikTok offered its app instead of playback. Yarms expanded and restored the embed.")
+        }
         if webPlay.exists && webPlay.isHittable {
             webPlay.tap()
         } else {
@@ -741,6 +799,7 @@ final class YarmsUITests: XCTestCase {
             throw XCTSkip("The live TikTok sample did not report playing. Fullscreen behavior is inconclusive.")
         }
         captureFullscreenStage("Playing", viewport: viewport, app: app)
+        exerciseNativeFullscreen(stage: "playing", viewport: viewport, app: app)
 
         if let nativePause = nativePlaybackToggle("Pause", in: app) {
             nativePause.tap()
@@ -758,6 +817,7 @@ final class YarmsUITests: XCTestCase {
             throw XCTSkip("The live sample did not acknowledge pause. Paused fullscreen is inconclusive.")
         }
         captureFullscreenStage("Paused", viewport: viewport, app: app)
+        exerciseNativeFullscreen(stage: "paused", viewport: viewport, app: app)
 
         if tapFullscreenIfAvailable(stage: "paused", viewport: viewport, app: app) { return }
         // If the control only exists during playback, attempt activation after resuming.
@@ -825,7 +885,22 @@ final class YarmsUITests: XCTestCase {
                        "The complete video viewport must fit above the native playback tray: viewport \(viewport.frame), tray \(skip.frame), app \(app.frame)")
         XCTAssertTrue(skip.isHittable, "Native playback controls should remain reachable")
         XCTAssertTrue(app.buttons["openInTikTokButton"].isHittable, "Open in TikTok should stay reachable")
-        attachScreenshot("iPad \(landscape ? "landscape" : "portrait") player", of: app)
+        attachScreenshot("iPad \(landscape ? "landscape" : "portrait") player")
+    }
+
+    @MainActor
+    private func assertExpandedPlayerFits(_ app: XCUIApplication, landscape: Bool) {
+        let expanded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let window = app.frame
+            let video = self.playerViewport(in: app).frame.intersection(window)
+            return (window.width > window.height) == landscape &&
+                video.width >= window.width * 0.9 && video.height >= window.height * 0.9
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 10), .completed,
+                       "The fullscreen video should fill the iPad in \(landscape ? "landscape" : "portrait"): \(playerViewport(in: app).frame), app \(app.frame)")
+        let exit = app.buttons["exitFullscreenButton"]
+        XCTAssertTrue(exit.isHittable, "The expanded player needs a visible exit action")
+        attachScreenshot("iPad \(landscape ? "landscape" : "portrait") fullscreen player")
     }
 
     @MainActor
@@ -859,8 +934,21 @@ final class YarmsUITests: XCTestCase {
     }
 
     @MainActor
+    private func exerciseNativeFullscreen(stage: String, viewport: XCUIElement, app: XCUIApplication) {
+        let enter = app.buttons["enterFullscreenButton"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 5), "Yarms should offer its own fullscreen action while \(stage)")
+        XCTAssertTrue(enter.isHittable, "The fullscreen action should be reachable while \(stage)")
+        enter.tap()
+        assertExpandedPlayerFits(app, landscape: true)
+        captureFullscreenStage("Yarms fullscreen – \(stage)", viewport: viewport, app: app)
+        app.buttons["exitFullscreenButton"].tap()
+        XCTAssertTrue(enter.waitForExistence(timeout: 5), "Exiting fullscreen should restore the workout while \(stage)")
+        captureFullscreenStage("Restored workout – \(stage)", viewport: viewport, app: app)
+    }
+
+    @MainActor
     private func captureFullscreenStage(_ stage: String, viewport: XCUIElement, app: XCUIApplication) {
-        attachScreenshot("Live TikTok – \(stage)", of: app)
+        attachScreenshot("Live TikTok – \(stage)")
         let fullscreen = fullscreenButton(in: viewport)
         let fullscreenStatus = fullscreen.exists
             ? "\(fullscreen.label), enabled: \(fullscreen.isEnabled), hittable: \(fullscreen.isHittable)"
@@ -873,8 +961,8 @@ final class YarmsUITests: XCTestCase {
     }
 
     @MainActor
-    private func attachScreenshot(_ name: String, of app: XCUIApplication) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+    private func attachScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -18,6 +18,7 @@ struct EmbeddedPlayerView: View {
     @State private var showingDeleteWorkout = false
     @State private var showingWorkoutCompletion = false
     @State private var isLoggingWorkout = false
+    @State private var isFullscreen = false
     @State private var workoutHeadingHeight: CGFloat = 0
     @FocusState private var notesFocused: Bool
     @AccessibilityFocusState(for: .voiceOver) private var finishButtonFocused: Bool
@@ -47,38 +48,47 @@ struct EmbeddedPlayerView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: YarmsTheme.Spacing.xl) {
-                    workoutHeading
-                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height in
-                            workoutHeadingHeight = height
-                        }
-
+                    if !isFullscreen {
+                        workoutHeading
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height in
+                                workoutHeadingHeight = height
+                            }
+                    }
                     if let playerURL = workout.playbackLink.playerURL,
                        let html = TikTokPlayerHTML.presentationDocument(for: playerURL) {
-                        let viewport = playerViewport(in: geometry.size)
+                        // Resize in place so WebKit keeps the same document and playback session.
+                        let viewport = isFullscreen ? geometry.size : playerViewport(in: geometry.size)
+                        let radius = isFullscreen ? 0 : YarmsTheme.Radius.media
                         TikTokWebPlayer(html: html, controller: player)
                             .frame(width: viewport.width, height: viewport.height)
                             .frame(maxWidth: .infinity)
                             .background(.black)
-                            .clipShape(RoundedRectangle(cornerRadius: YarmsTheme.Radius.media))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: YarmsTheme.Radius.media)
-                                    .strokeBorder(Color.white.opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: radius))
+                            .overlay(alignment: .topTrailing) {
+                                if isFullscreen {
+                                    exitFullscreenButton
+                                } else {
+                                    RoundedRectangle(cornerRadius: radius)
+                                        .strokeBorder(Color.white.opacity(0.12))
+                                        .allowsHitTesting(false)
+                                }
                             }
 
-                        if player.hasError {
-                            Label("This video couldn't play here. Open it in TikTok below.",
-                                  systemImage: "exclamationmark.triangle")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else if !player.isReady {
-                            Label("Loading video. Player controls will be available when it's ready.",
-                                  systemImage: "play.rectangle")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        if !isFullscreen {
+                            if player.hasError {
+                                Label("This video couldn't play here. Open it in TikTok below.",
+                                      systemImage: "exclamationmark.triangle")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else if !player.isReady {
+                                Label("Loading video. Player controls will be available when it's ready.",
+                                      systemImage: "play.rectangle")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
-
                     } else {
                         YarmsEmptyState(
                             title: "Player unavailable",
@@ -87,74 +97,28 @@ struct EmbeddedPlayerView: View {
                         )
                     }
 
-                    Button(action: logWorkout) {
-                        Label("Log workout", systemImage: "checkmark.seal")
-                            .frame(maxWidth: .infinity)
+                    if !isFullscreen {
+                        workoutActions
                     }
-                    .buttonStyle(YarmsSecondaryButtonStyle())
-                    .disabled(isLoggingWorkout)
-                    .accessibilityIdentifier("finishWorkoutButton")
-                    .accessibilityFocused($finishButtonFocused)
-
-                    DisclosureGroup(isExpanded: $notesOpen) {
-                        TextEditor(text: $noteText)
-                            .frame(minHeight: 110)
-                            .accessibilityLabel("Workout notes")
-                            .focused($notesFocused)
-                            .scrollContentBackground(.hidden)
-                            .padding(YarmsTheme.Spacing.sm)
-                            .background(YarmsTheme.canvas, in: RoundedRectangle(cornerRadius: YarmsTheme.Radius.control))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: YarmsTheme.Radius.control)
-                                    .strokeBorder(YarmsTheme.soft, lineWidth: 1)
-                            }
-                            .onChange(of: noteText) { _, _ in noteSaved = false }
-                        if typeSize.isAccessibilitySize {
-                            noteActionsVertical
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                noteActions
-                                noteActionsVertical
-                            }
-                        }
-                    } label: {
-                        Label("Notes (optional)", systemImage: "square.and.pencil")
-                            .font(.headline.weight(.semibold))
-                    }
-                    .tint(YarmsTheme.accent)
-                    .padding(YarmsTheme.Spacing.lg)
-                    .background(YarmsTheme.surface, in: RoundedRectangle(cornerRadius: YarmsTheme.Radius.surface))
                 }
-                .padding(.horizontal, YarmsTheme.Spacing.lg)
-                .padding(.top, YarmsTheme.Spacing.lg)
-                .padding(.bottom, YarmsTheme.Spacing.xl)
-                .frame(maxWidth: YarmsTheme.maximumContentWidth)
+                .padding(.horizontal, isFullscreen ? 0 : YarmsTheme.Spacing.lg)
+                .padding(.top, isFullscreen ? 0 : YarmsTheme.Spacing.lg)
+                .padding(.bottom, isFullscreen ? 0 : YarmsTheme.Spacing.xl)
+                .frame(maxWidth: isFullscreen ? .infinity : YarmsTheme.maximumContentWidth)
                 .frame(maxWidth: .infinity)
             }
-            .background(YarmsTheme.canvas)
+            .scrollDisabled(isFullscreen)
+            .background(isFullscreen ? Color.black : YarmsTheme.canvas)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: YarmsTheme.Spacing.sm) {
-                if workout.playbackLink.playerURL != nil {
-                    playbackControls
-                }
-                Button {
-                    openURL(workout.playbackLink.url)
-                } label: {
-                    Label("Open in TikTok", systemImage: "arrow.up.right.square")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(YarmsActionButtonStyle())
-                .accessibilityIdentifier("openInTikTokButton")
+            if !isFullscreen {
+                playbackTray
             }
-            .padding(.horizontal, YarmsTheme.Spacing.lg)
-            .padding(.top, YarmsTheme.Spacing.sm)
-            .padding(.bottom, YarmsTheme.Spacing.sm)
-            .frame(maxWidth: YarmsTheme.maximumContentWidth)
-            .frame(maxWidth: .infinity)
-            .background(YarmsTheme.surface)
-            .overlay(alignment: .top) { Rectangle().fill(YarmsTheme.soft).frame(height: 1) }
         }
+        .toolbar(isFullscreen ? .hidden : .automatic, for: .navigationBar)
+        .statusBarHidden(isFullscreen)
+        .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
+        .background(isFullscreen ? Color.black : YarmsTheme.canvas)
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingWorkoutCompletion, onDismiss: {
@@ -215,6 +179,86 @@ struct EmbeddedPlayerView: View {
         } message: {
             Text(message ?? "")
         }
+    }
+
+    private var exitFullscreenButton: some View {
+        Button {
+            isFullscreen = false
+        } label: {
+            Image(systemName: "arrow.down.right.and.arrow.up.left")
+                .font(.title3.weight(.semibold))
+                .frame(width: YarmsTheme.minimumTarget, height: YarmsTheme.minimumTarget)
+                .foregroundStyle(.white)
+                .background(.black.opacity(0.75), in: Circle())
+        }
+        .accessibilityLabel("Exit full screen")
+        .accessibilityIdentifier("exitFullscreenButton")
+        .keyboardShortcut(.cancelAction)
+        .padding(YarmsTheme.Spacing.md)
+    }
+
+    @ViewBuilder
+    private var workoutActions: some View {
+        Button(action: logWorkout) {
+            Label("Log workout", systemImage: "checkmark.seal")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(YarmsSecondaryButtonStyle())
+        .disabled(isLoggingWorkout)
+        .accessibilityIdentifier("finishWorkoutButton")
+        .accessibilityFocused($finishButtonFocused)
+
+        DisclosureGroup(isExpanded: $notesOpen) {
+            TextEditor(text: $noteText)
+                .frame(minHeight: 110)
+                .accessibilityLabel("Workout notes")
+                .focused($notesFocused)
+                .scrollContentBackground(.hidden)
+                .padding(YarmsTheme.Spacing.sm)
+                .background(YarmsTheme.canvas, in: RoundedRectangle(cornerRadius: YarmsTheme.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: YarmsTheme.Radius.control)
+                        .strokeBorder(YarmsTheme.soft, lineWidth: 1)
+                }
+                .onChange(of: noteText) { _, _ in noteSaved = false }
+            if typeSize.isAccessibilitySize {
+                noteActionsVertical
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    noteActions
+                    noteActionsVertical
+                }
+            }
+        } label: {
+            Label("Notes (optional)", systemImage: "square.and.pencil")
+                .font(.headline.weight(.semibold))
+        }
+        .tint(YarmsTheme.accent)
+        .padding(YarmsTheme.Spacing.lg)
+        .background(YarmsTheme.surface, in: RoundedRectangle(cornerRadius: YarmsTheme.Radius.surface))
+    }
+
+    private var playbackTray: some View {
+        VStack(spacing: YarmsTheme.Spacing.sm) {
+            if workout.playbackLink.playerURL != nil {
+                playbackControls
+            }
+            Button {
+                openURL(workout.playbackLink.url)
+            } label: {
+                Label("Open in TikTok", systemImage: "arrow.up.right.square")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(YarmsActionButtonStyle())
+            .accessibilityIdentifier("openInTikTokButton")
+        }
+        .padding(.horizontal, YarmsTheme.Spacing.lg)
+        .padding(.top, YarmsTheme.Spacing.sm)
+        .padding(.bottom, YarmsTheme.Spacing.sm)
+        .frame(maxWidth: YarmsTheme.maximumContentWidth)
+        .frame(maxWidth: .infinity)
+        .background(YarmsTheme.surface)
+        .overlay(alignment: .top) { Rectangle().fill(YarmsTheme.soft).frame(height: 1) }
     }
 
     private func playerViewport(in size: CGSize) -> CGSize {
@@ -316,33 +360,54 @@ struct EmbeddedPlayerView: View {
         let skipInterval = PlaybackSkipInterval.supportedSeconds(storedSkipInterval)
         return VStack(spacing: YarmsTheme.Spacing.sm) {
             HStack(spacing: YarmsTheme.Spacing.md) {
-                Button { player.seek(by: -Double(skipInterval)) } label: {
-                    Image(systemName: "gobackward.\(skipInterval)")
-                }
-                .accessibilityLabel("Back \(skipInterval) seconds")
-                .accessibilityIdentifier("skipBackwardButton")
+                Group {
+                    Button { player.seek(by: -Double(skipInterval)) } label: {
+                        Image(systemName: "gobackward.\(skipInterval)")
+                    }
+                    .accessibilityLabel("Back \(skipInterval) seconds")
+                    .accessibilityIdentifier("skipBackwardButton")
 
-                Button {
-                    player.send(player.isPlaying ? .pause : .play)
-                } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                }
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                    Button {
+                        player.send(player.isPlaying ? .pause : .play)
+                    } label: {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    }
+                    .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
 
-                Button { player.seek(by: Double(skipInterval)) } label: {
-                    Image(systemName: "goforward.\(skipInterval)")
-                }
-                .accessibilityLabel("Forward \(skipInterval) seconds")
-                .accessibilityIdentifier("skipForwardButton")
+                    Button { player.seek(by: Double(skipInterval)) } label: {
+                        Image(systemName: "goforward.\(skipInterval)")
+                    }
+                    .accessibilityLabel("Forward \(skipInterval) seconds")
+                    .accessibilityIdentifier("skipForwardButton")
 
-                Button { player.send(.seekTo(0)) } label: {
-                    Image(systemName: "arrow.counterclockwise")
+                    Button { player.send(.seekTo(0)) } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                    }
+                    .accessibilityLabel("Replay from start")
                 }
-                .accessibilityLabel("Replay from start")
+                .buttonStyle(CompactPlaybackButtonStyle())
+                .disabled(!player.isReady || player.hasError)
+                .opacity(!player.isReady || player.hasError ? 0.45 : 1)
+
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    Button {
+                        notesFocused = false
+                        isFullscreen = true
+                    } label: {
+                        ViewThatFits(in: .horizontal) {
+                            Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .fixedSize()
+                                .padding(.horizontal, YarmsTheme.Spacing.md)
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        }
+                        .font(.headline)
+                        .frame(minWidth: YarmsTheme.minimumTarget, minHeight: YarmsTheme.minimumTarget)
+                        .background(YarmsTheme.soft, in: RoundedRectangle(cornerRadius: YarmsTheme.Radius.control))
+                    }
+                    .accessibilityLabel("Full screen")
+                    .accessibilityIdentifier("enterFullscreenButton")
+                }
             }
-            .buttonStyle(CompactPlaybackButtonStyle())
-            .disabled(!player.isReady || player.hasError)
-            .opacity(!player.isReady || player.hasError ? 0.45 : 1)
             .frame(maxWidth: .infinity)
 
             if player.duration > 0 {

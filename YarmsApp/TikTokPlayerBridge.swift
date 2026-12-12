@@ -82,8 +82,11 @@ enum TikTokPlayerHTML {
               });
             }
             window.yarmsPlayerCommand = function(message) {
-              if(message.type==='play') emit('onStateChange',1);
-              if(message.type==='pause') emit('onStateChange',2);
+              if(message.type==='play' || message.type==='pause') {
+                const playing = message.type==='play';
+                document.querySelector('p').textContent = playing ? 'Preview playing' : 'Preview paused';
+                emit('onStateChange',playing ? 1 : 2);
+              }
               if(message.type==='seekTo') emit('onCurrentTime',{currentTime:message.value,duration:120});
             };
             emit('onPlayerReady',{duration:120});
