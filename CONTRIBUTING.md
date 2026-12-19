@@ -1,6 +1,6 @@
 # Contributing to Yarms
 
-Yarms is an implemented iPhone MVP available to build from source. Issues and focused pull requests are welcome; there is no published app release yet.
+Yarms is an iPhone and iPad app available to build from source. Issues and focused pull requests are welcome; there is no published app release yet.
 
 ## Get oriented
 
@@ -15,7 +15,7 @@ Yarms is an implemented iPhone MVP available to build from source. Issues and fo
 3. Update the relevant guides using the table below. Describe implemented behavior separately from proposals and unverified assumptions.
 4. Run `./scripts/verify-repository.sh` and the checks appropriate to the change. If Swift files or target wiring change, also run the build and simulator suite described in [Testing](docs/Testing.md).
 5. Commit coherent checkpoints with concrete messages. Review the staged diff and leave local signing settings, generated output, and private data out of the commits.
-6. Open a PR using the [template](.github/pull_request_template.md). Report the user-visible result, privacy/security effects, checks actually run, and any limitations. Wait for **Repository Verify** and **CI Verify** and address review feedback before merging.
+6. Open a PR using the [template](.github/pull_request_template.md). Report the user-visible result, privacy/security effects, checks actually run, and any limitations. Check the [expected jobs](docs/Testing.md#preview-pull-request-checks). Wait for both **CI Verify** and **Release Verify** on the current revision. Both require **Repository Verify**. Address review feedback and record any required manual checks before the maintainer merges.
 
 ## Update documentation with the code
 

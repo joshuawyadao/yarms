@@ -47,7 +47,7 @@ open Yarms.xcodeproj
 
 Select the **Yarms** scheme and an available iPhone or iPad simulator. For physical-device signing, project regeneration, and command-line builds, follow [Development](docs/Development.md). The [testing guide](docs/Testing.md) covers unit/UI tests, CI, and checks that need a signed iPhone.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Use invented examples; keep personal workout collections, health information, credentials, videos, and private screenshots out of this public repository. Report vulnerabilities through [SECURITY.md](SECURITY.md), and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. The [maintenance guide](AGENTS.md) links the architecture, project status and review requirements. Use invented examples; keep personal workout collections, health information, credentials, videos, and private screenshots out of this public repository. Report vulnerabilities through [SECURITY.md](SECURITY.md), and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Project status and license
 

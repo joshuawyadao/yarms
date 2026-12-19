@@ -18,6 +18,8 @@ Start with the guide for your task. These pages describe the checked-in app; mil
 
 ## Understand and maintain
 
+Use the [maintenance guide](../AGENTS.md) to choose the right reference and [preview the checks](Testing.md#preview-pull-request-checks) for a committed change.
+
 | Guide | What you will find |
 | --- | --- |
 | [Implementation catch-up](Project-Catchup.md) | Visual learning reference, save/player walkthroughs, design tradeoffs, engineering concepts, Apple procedures, dated baseline and running update log |
