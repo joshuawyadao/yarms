@@ -12,7 +12,26 @@ For data/network-only feedback, `python3 scripts/test-ios.py --suite unit` runs 
 
 Storage regressions verify one read/one write for 100 pending links, persistence before acknowledgement, acknowledgement retry, revisioned snapshots, late enrichment and note preservation. Retry tests use fixed dates/HTTP fixtures for backoff, partial outcomes, attempt caps and Retry-After. Queue and timer regressions prevent a fully populated pending workout from masking a later incomplete retry and verify that activation re-selects a deadline recorded while inactive. Short-link regressions retain a timeout or server failure across successful/rejected oEmbed requests and honor the later delay from either endpoint. The opt-in restore benchmark also covers aliases with distinct notes. See [efficiency implementation](Efficiency.md) for scope and current validation.
 
-CI now runs fast repository checks before macOS. Pure Markdown PRs receive terminal required gate statuses without macOS jobs; source, build, asset, unknown, main and manual changes run iOS tests and unsigned Release. The redundant generic Debug build is removed. Compact reports are retained 14 days; full logs/results are retained on failure or explicit manual request for seven days. Local pruning previews candidates by default and protects failures/archives; see [Development](Development.md).
+CI now runs fast repository checks before macOS. PRs limited to the documentation paths below receive both required checks without macOS jobs. Source, build, asset and unrecognized changes, pushes to main and manual runs include iOS tests and an unsigned Release build. The redundant generic Debug build is removed. Compact reports are retained 14 days; full logs/results are retained on failure or explicit manual request for seven days. Local pruning previews candidates by default and protects failures/archives; see [Development](Development.md).
+
+## Preview pull request checks
+
+Maintainers · Reviewed December 18, 2026
+
+From a trusted checkout, compare the full current base commit ID with the proposed head. Omit the second argument to use the current commit.
+
+```sh
+python3 -B scripts/preview-checks.py "$BASE_SHA" "$HEAD_SHA"
+```
+
+The [preview](../scripts/preview-checks.py) uses the [CI classifier](../scripts/ci-scope.py) and prints JSON describing expected work. It runs no tests. Both commits must be available locally, the base must be an ancestor of the head, and the checked-out workflow and classifier must match that head. If they differ, verify the intended revisions before relying on a preview. A true `working_copy_excluded` flag means there are uncommitted changes outside the comparison.
+
+| PR changes | Repository Verify | iOS tests and Release build | Required results |
+| --- | --- | --- | --- |
+| Only `docs/*.md` including nested guides, root `README.md` or `CONTRIBUTING.md` | Run | Skip | CI Verify and Release Verify must both pass |
+| Anything else, including `AGENTS.md`, a mixed change or an empty diff | Run | Run | CI Verify and Release Verify must both pass |
+
+Both required checks finish even when the workflow intentionally skips platform jobs. This keeps the same merge requirements for every PR while avoiding two unnecessary builds for eligible guides. A missing required check or unexpected skip needs investigation. Confirm the actual jobs on the PR before merging.
 
 ## Local and CI-matching commands
 
@@ -27,7 +46,7 @@ python3 scripts/test-ios.py --suite sharing
 python3 scripts/release-ios.py check
 ```
 
-Start with `verify-repository.sh` for fast host checks, then use `--suite unit` or `--suite sharing` for focused simulator feedback while editing. Before proposing a source change for merge, run the full `test-ios.py` scheme and the unsigned Release `release-ios.py check` command; CI runs both for source changes and reports their separate **CI Verify** and **Release Verify** gates. Focused suites are additional local feedback and do not replace those gates. Documentation-only pull requests receive terminal gate statuses after repository verification, without a simulator or Release build. Signed iPhone behavior, native TikTok sharing, and distribution readiness remain the manual checks in [Signed iPhone checks](#signed-iphone-checks) and [TestFlight](TestFlight.md).
+Start with `verify-repository.sh` for fast host checks, then use `--suite unit` or `--suite sharing` for focused simulator feedback while editing. Before proposing a source change for merge, run the full `test-ios.py` scheme and the unsigned Release `release-ios.py check` command; CI runs both for source changes and reports their separate **CI Verify** and **Release Verify** gates. Focused suites are additional local feedback and do not replace those gates. Pull requests limited to the documentation paths above receive terminal gate statuses after repository verification, without a simulator or Release build. Signed iPhone behavior, native TikTok sharing, and distribution readiness remain the manual checks in [Signed iPhone checks](#signed-iphone-checks) and [TestFlight](TestFlight.md).
 
 The [runner](../scripts/test-ios.py) creates a disposable iPhone simulator on the latest available iOS runtime (iOS 18 or newer). Each run owns its simulator, temporary test libraries and build directory. It shuts down and deletes that simulator and removes its build directory on success, failure, timeout or a handled interruption. It never selects a physical phone or reuses an existing simulator. An uncatchable process termination can prevent cleanup; use the simulator ID in the run report with `xcrun simctl shutdown ID` and `xcrun simctl delete ID` to finish cleanup.
 
