@@ -30,7 +30,7 @@ For a signed archive, use the same local team for both targets:
 python3 scripts/release-ios.py archive --version 1.0.0 --build-number 2 --team YOUR_TEAM_ID
 ```
 
-The project does not commit a team. A signed invocation must have a team supplied with `--team` or already configured locally, plus a usable signing identity and profiles. The command uses existing local provisioning; it does not enable automatic profile updates. Follow [Development](Development.md#install-on-an-iphone) for signing setup.
+The project does not commit a team. A signed invocation must have a team supplied with `--team` or already configured locally, plus a usable signing identity and profiles. The command uses existing local provisioning; it does not enable automatic profile updates. Follow [Development](Development.md#install-on-iphone-or-ipad) for signing setup.
 
 The archive uses generic iOS, Release configuration, and a fresh output directory. Version and build inputs apply to both targets for this invocation without rewriting project settings. The extension retains `SKIP_INSTALL=YES` so it is embedded in the app rather than archived separately. The command requires three numeric components for `--version` and a positive integer for `--build-number`; increment the build for each release candidate. Apple describes these fields in [CFBundleShortVersionString](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring) and [CFBundleVersion](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion).
 

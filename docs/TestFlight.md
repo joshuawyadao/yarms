@@ -13,7 +13,7 @@ Use this guide to make Yarms available to one external tester through Apple's Te
 
 1. Open `Yarms.xcodeproj`, sign into Xcode **Settings → Accounts**, and select the paid Developer Program team.
 2. For **Yarms** and **YarmsShare**, open **Signing & Capabilities**. Select that same team and automatic signing. Keep the bundle IDs `com.joshuawyadao.yarms` and `com.joshuawyadao.yarms.share`, and register them under that team if needed. Do not change only one target's ID or team.
-3. Both checked-in entitlements use `$(YARMS_KEYCHAIN_GROUP)`; its project value is `$(AppIdentifierPrefix)com.joshuawyadao.yarms.shared`. Confirm the paid team's profiles and resolved signatures grant the same Keychain access group to the app and embedded extension. [Development](Development.md#install-on-an-iphone) explains the device check. A simulator build cannot prove that handoff.
+3. Both checked-in entitlements use `$(YARMS_KEYCHAIN_GROUP)`; its project value is `$(AppIdentifierPrefix)com.joshuawyadao.yarms.shared`. Confirm the paid team's profiles and resolved signatures grant the same Keychain access group to the app and embedded extension. [Development](Development.md#install-on-iphone-or-ipad) explains the device check. A simulator build cannot prove that handoff.
 4. Install a signed build on your own iPhone. In TikTok, use **Share → More → Save to yarms**, launch Yarms, and confirm that the link imports once. Test a second share and try a real public video's player and **Open in TikTok** fallback. The test suite uses invented links and cannot prove live provider behavior.
 
 ## Create and upload the build
