@@ -1,21 +1,18 @@
 # Plan
 
-Make the existing yarms checks and maintenance guidance easy to reproduce from a fresh checkout.
+Repair both signing references so contributors reach the current iPhone and iPad installation steps.
 
 ## Scope
-- In: Contributor and agent guidance, a local verification entry point, change-specific check selection, regression coverage and maintenance decisions.
-- Out: Product behavior, signing, data, deployment, release permissions, CI exemptions and unrelated working copies.
+- In: Links from the Release and TestFlight guides to the Development guide.
+- Out: App behavior, provisioning, Xcode project files, CI configuration and release activity.
 
 ## Action items
-- [x] Compare required checks with the workflow, scope classifier, existing guides and repository test command.
-- [x] Provide a concise agent guide and connect the existing architecture, design, status, recovery and review instructions.
-- [x] Add a repeatable way to preview a change's verification scope. Keep the existing conservative fallback and both required checks.
-- [x] Exercise documentation, implementation, malformed and missing inputs with temporary data. Check links and run the repository verifier.
-- [x] Check repository and Release behavior. Keep the final simulator and hosted results with the PR so each can be matched to the candidate revision.
-
-Local verification covered 63 host tests, including seven preview cases, and 124 local links in the affected guides. The unsigned Release check passed on the unchanged application sources. Device behavior, signing and publishing are outside this change.
-
-The [previous implementation record](https://github.com/joshuawyadao/yarms/blob/f2b13eaca18311587bf4dc5d00b9c404dc37583b/docs/Implementation-Plan.md) retains the product changes, test history and device follow-up.
+- [ ] Confirm both broken fragments and the unique installation heading in docs/Development.md.
+- [ ] Correct the link destination in docs/Release.md and docs/TestFlight.md.
+- [ ] Preserve the existing implementation record and keep the final diff to the two links.
+- [ ] Check all tracked Markdown for broken relative links and simple fragments. Confirm the old target is absent.
+- [ ] Run ./scripts/verify-repository.sh and preview checks against the current main commit.
+- [ ] Inspect the final diff for unrelated edits. No test source changes are needed for a Markdown-only fix.
 
 ## Open questions
-- None.
+- None
